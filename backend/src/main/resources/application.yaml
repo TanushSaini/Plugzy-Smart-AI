@@ -8,10 +8,10 @@ spring:
     name: plugzy
 
   datasource:
-    url: jdbc:h2:mem:plugzydb
-    driver-class-name: org.h2.Driver
-    username: sa
-    password: password
+    url: jdbc:postgresql://localhost:5432/plugzydb
+    driver-class-name: org.postgresql.Driver
+    username: tanushsaini
+    password: admin
 
   h2:
     console:
@@ -19,7 +19,7 @@ spring:
       path: /h2-console
 
   jpa:
-    database-platform: org.hibernate.dialect.H2Dialect
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
       ddl-auto: update
     show-sql: true
