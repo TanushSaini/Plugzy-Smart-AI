@@ -66,12 +66,12 @@ The system follows a cloud-native, microservices-based architecture built with *
 
 ## 👥 Key Features & User Personas
 
-| Persona | Core Capabilities |
-| :--- | :--- |
-| **⚡ EV Owner / Driver** | • Search nearby commercial or home chargers<br>• Real-time map navigation, availability, and pricing check<br>• Slot booking & reservation<br>• Seamless start/stop charging via QR / App / RFID<br>• Real-time charging progress tracking & digital payments |
-| **🏡 Homeowner (Charger Owner)** | • Onboard & register home charging point<br>• Set charger availability schedules & custom pricing<br>• Receive & manage incoming booking requests<br>• Automated payout tracking & withdrawal to bank |
-| **🏢 Commercial Station Owner** | • Multi-station fleet & hardware management<br>• Live station monitoring & tariff configuration<br>• Comprehensive earnings & usage analytics |
-| **🛡️ Platform Admin** | • Charger & homeowner document verification<br>• Platform-wide monitoring, compliance, & fraud detection<br>• Analytics dashboard & user dispute management |
+| Persona | Role in User Service | Core Capabilities |
+| :--- | :--- | :--- |
+| **⚡ Customer (EV Owner / Driver)** | `DRIVER` | • Search nearby commercial or host-listed chargers<br>• Real-time map navigation, availability, and pricing check<br>• Slot booking & reservation<br>• Seamless start/stop charging via QR / App / RFID<br>• Real-time charging progress tracking & digital payments |
+| **🏡 Host (Property & Home Charger Owner)** | `HOST` / `STATION_OWNER` | • List and host their property & charging point on the platform<br>• Set charger availability schedules & custom pricing<br>• Receive & manage incoming booking requests<br>• Automated payout tracking & withdrawal to bank |
+| **🏢 Commercial Station Owner** | `STATION_OWNER` | • Multi-station fleet & hardware management<br>• Live station monitoring & tariff configuration<br>• Comprehensive earnings & usage analytics |
+| **🛡️ Admin / CRM User** | `ADMIN` | • Full CRM operations: manage customer & host accounts, support tickets, and user disputes<br>• Property, charger, & host document verification and approvals<br>• Platform-wide monitoring, compliance, RBAC, & fraud detection<br>• Analytics dashboard & operational reporting |
 
 ---
 
@@ -79,7 +79,7 @@ The system follows a cloud-native, microservices-based architecture built with *
 
 | Service Name | Description |
 | :--- | :--- |
-| **User Service** | User registration, authentication, JWT security, profile management, and role-based access control (RBAC). |
+| **User Service** | User registration, authentication, JWT security, profile management, and role-based access control (RBAC) across three core user types: **Admin / CRM (`ADMIN`)** for internal CRM, account management, approvals, and dispute handling; **Customer (`DRIVER`)** for EV drivers searching and booking stations; and **Host (`HOST` / `STATION_OWNER`)** for property owners hosting chargers on the platform. |
 | **Station Service** | Commercial charging station onboarding, geolocation indexing, charger type specs, and operational status. |
 | **Home Station Service** | Home charger onboarding, availability calendar management, host verification, and host-specific rates. |
 | **Booking Service** | Slot booking algorithms, reservation schedules, cancellation workflows, and time-block management. |

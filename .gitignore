@@ -4,11 +4,14 @@
 .idea/
 
 # Backend (Spring Boot)
-backend/target/
-backend/.mvn/wrapper/maven-wrapper.jar
+**/target/
+**/.mvn/wrapper/maven-wrapper.jar
 
 # Frontend (React/Node)
 frontend/node_modules/
 frontend/dist/
 frontend/build/
 frontend/.env.local
+
+# Documentation
+/docs/
