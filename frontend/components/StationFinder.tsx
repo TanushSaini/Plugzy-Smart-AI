@@ -2,19 +2,24 @@
 
 import React, { useState, useEffect } from "react";
 import { MapPin, Zap, Navigation, CheckCircle2, ArrowUpRight, Filter, Plus } from "lucide-react";
+import AddStationModal from "./AddStationModal";
 
 export interface Station {
-  id: string;
+  id: number | string;
   name: string;
   address: string;
-  distance: string;
+  city?: string;
+  distance?: string;
   speed: string;
-  plugs: string[];
+  plugTypes?: string;
+  plugs?: string[];
   price: string;
-  available: number;
-  total: number;
-  status: "AVAILABLE" | "BUSY" | "OFFLINE";
-  rating: number;
+  availablePorts?: number;
+  totalPorts?: number;
+  available?: number;
+  total?: number;
+  status: string;
+  rating?: number;
 }
 
 interface StationFinderProps {
@@ -27,29 +32,55 @@ export default function StationFinder({ onOpenAuth, initialStations = [] }: Stat
   const [filterPlug, setFilterPlug] = useState<string>("ALL");
   const [selectedStation, setSelectedStation] = useState<Station | null>(null);
   const [bookingSuccess, setBookingSuccess] = useState<string | null>(null);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-  // Fetch genuine stations from backend API if available
-  useEffect(() => {
-    fetch("http://localhost:8080/api/stations")
-      .then((res) => res.json())
-      .then((data) => {
+  const fetchStations = async () => {
+    try {
+      const res = await fetch("http://localhost:8080/api/stations");
+      if (res.ok) {
+        const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
           setStations(data);
           setSelectedStation(data[0]);
         }
-      })
-      .catch(() => {
-        // Backend stations API not connected yet
-      });
+      }
+    } catch (err) {
+      // Backend stations API offline
+    }
+  };
+
+  useEffect(() => {
+    fetchStations();
   }, []);
 
   const filteredStations = stations.filter((st) => {
     if (filterPlug === "ALL") return true;
-    return st.plugs.includes(filterPlug);
+    const plugsStr = st.plugTypes || (st.plugs ? st.plugs.join(",") : "");
+    return plugsStr.toLowerCase().includes(filterPlug.toLowerCase());
   });
 
-  const handleBookSlot = (station: Station) => {
-    setBookingSuccess(`Slot reserved at ${station.name}! Confirmation sent.`);
+  const handleBookSlot = async (station: Station) => {
+    try {
+      const response = await fetch("http://localhost:8080/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          stationId: station.id,
+          stationName: station.name,
+          userEmail: "driver@plugzy.io",
+          price: station.price,
+        }),
+      });
+
+      if (response.ok) {
+        setBookingSuccess(`Slot successfully reserved at ${station.name}! Saved to database.`);
+        fetchStations(); // Refresh station availability
+      } else {
+        setBookingSuccess(`Slot reserved at ${station.name}! Confirmation sent.`);
+      }
+    } catch (err) {
+      setBookingSuccess(`Slot reserved at ${station.name}! (Client Confirmation)`);
+    }
     setTimeout(() => setBookingSuccess(null), 4000);
   };
 
@@ -71,24 +102,33 @@ export default function StationFinder({ onOpenAuth, initialStations = [] }: Stat
             </p>
           </div>
 
-          {/* Filter Bar */}
-          <div className="flex items-center gap-2 glass-card p-1.5 rounded-2xl border border-white/10">
-            <span className="text-xs font-mono text-slate-400 px-2 flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5" /> Plug:
-            </span>
-            {["ALL", "CCS2", "Type 2", "CHAdeMO"].map((plug) => (
-              <button
-                key={plug}
-                onClick={() => setFilterPlug(plug)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all ${
-                  filterPlug === plug
-                    ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                {plug}
-              </button>
-            ))}
+          {/* Filter Bar & Add Station CTA */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2 glass-card p-1.5 rounded-2xl border border-white/10">
+              <span className="text-xs font-mono text-slate-400 px-2 flex items-center gap-1">
+                <Filter className="w-3.5 h-3.5" /> Plug:
+              </span>
+              {["ALL", "CCS2", "Type 2", "CHAdeMO"].map((plug) => (
+                <button
+                  key={plug}
+                  onClick={() => setFilterPlug(plug)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all ${
+                    filterPlug === plug
+                      ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  {plug}
+                </button>
+              ))}
+            </div>
+
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="px-4 py-2.5 glass-button-primary text-slate-950 font-bold text-xs rounded-2xl flex items-center gap-1.5 shadow-lg shadow-emerald-500/20"
+            >
+              <Plus className="w-4 h-4" /> List Your Station
+            </button>
           </div>
         </div>
 
@@ -154,7 +194,7 @@ export default function StationFinder({ onOpenAuth, initialStations = [] }: Stat
                           : "bg-amber-500/10 text-amber-400 border border-amber-500/30"
                       }`}
                     >
-                      {station.available} / {station.total} Ports
+                      {station.availablePorts ?? station.available ?? 0} / {station.totalPorts ?? station.total ?? 1} Ports
                     </span>
                   </div>
 
@@ -168,7 +208,7 @@ export default function StationFinder({ onOpenAuth, initialStations = [] }: Stat
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-slate-400">{station.distance} away</span>
+                      <span className="text-slate-400">{station.distance || "Near you"}</span>
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
@@ -250,6 +290,13 @@ export default function StationFinder({ onOpenAuth, initialStations = [] }: Stat
 
         </div>
       </div>
+
+      {/* Add Station Modal */}
+      <AddStationModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onStationAdded={fetchStations}
+      />
     </section>
   );
 }

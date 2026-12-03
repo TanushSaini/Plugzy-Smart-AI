@@ -68,27 +68,28 @@ export default function AuthModal({ isOpen, onClose, initialMode = "login" }: Au
       }
     } else {
       try {
-        const response = await fetch("http://localhost:8080/api/users");
-        if (response.ok) {
-          const users = await response.json();
-          const found = users.find((u: any) => u.email === email);
+        const response = await fetch("http://localhost:8080/api/users/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
 
-          if (found) {
-            setMessage({
-              type: "success",
-              text: `Welcome back, ${found.fullName}!`,
-            });
-            setTimeout(() => onClose(), 1500);
-          } else {
-            setMessage({
-              type: "error",
-              text: "Invalid email or password. Please check your credentials.",
-            });
+        if (response.ok) {
+          const authData = await response.json();
+          if (authData.token) {
+            localStorage.setItem("plugzy_token", authData.token);
+            localStorage.setItem("plugzy_user", JSON.stringify(authData));
           }
+          setMessage({
+            type: "success",
+            text: `Welcome back, ${authData.fullName || authData.email}! JWT Authenticated successfully.`,
+          });
+          setTimeout(() => onClose(), 1500);
         } else {
+          const errText = await response.text();
           setMessage({
             type: "error",
-            text: "Authentication service returned an error. Please try again later.",
+            text: errText || "Invalid email or password. Please check your credentials.",
           });
         }
       } catch (err) {

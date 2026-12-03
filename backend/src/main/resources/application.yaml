@@ -26,3 +26,8 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+jwt:
+  secret: PlugzySuperSecureSecretKeyForJWTAuthTokenGeneration2026!
+  expiration: 86400000 # 24 hours in milliseconds
+
