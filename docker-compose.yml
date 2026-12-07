@@ -1,0 +1,91 @@
+services:
+  # 1. PostgreSQL (hosts isolated logical DBs per microservice in local dev)
+  postgres:
+    image: postgres:16-alpine
+    container_name: plugzy-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-plugzy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-plugzy_dev_pass}
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - plugzy_postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-plugzy} -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - plugzy-network
+
+  # 2. Redis (for API Gateway rate limiting & station search caching)
+  redis:
+    image: redis:7-alpine
+    container_name: plugzy-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - plugzy_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - plugzy-network
+
+  # 3. Apache Kafka in KRaft mode (no Zookeeper required)
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: plugzy-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,INTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,INTERNAL://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,INTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      - plugzy_kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    networks:
+      - plugzy-network
+
+  # 4. Kafka UI (runs on host port 8090 so it never clashes with api-gateway on 8080)
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: plugzy-kafka-ui
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8090:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: plugzy-local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+    networks:
+      - plugzy-network
+
+volumes:
+  plugzy_postgres_data:
+  plugzy_redis_data:
+  plugzy_kafka_data:
+
+networks:
+  plugzy-network:
+    driver: bridge

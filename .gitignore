@@ -3,6 +3,10 @@
 .vscode/
 .idea/
 
+#AI Service
+ai-service/.venv/
+__pycache__/
+
 # Backend (Spring Boot)
 **/target/
 **/.mvn/wrapper/maven-wrapper.jar
